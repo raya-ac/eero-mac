@@ -37,14 +37,30 @@ swift build
 swift run
 ```
 
-For a proper .app bundle:
+For a proper .app bundle (needed for notifications to work -- see below):
 
 ```bash
-swift build
-mkdir -p eero.app/Contents/MacOS
-cp .build/debug/eero-mac eero.app/Contents/MacOS/eero
+./build.sh
 open eero.app
 ```
+
+`./build.sh release` builds a release binary instead.
+
+<details>
+<summary>Why not just copy the binary into Contents/MacOS?</summary>
+
+Copying the raw binary in without an `Info.plist` produces something that
+*looks* like an app bundle but isn't one as far as macOS is concerned: it has
+no `CFBundleIdentifier`, and nothing is bound into the code signature. Most
+of the app works fine like that, but anything that talks to a system daemon
+by bundle identity -- notably `UNUserNotificationCenter`, used for the
+node-offline/new-device/speed-test alerts -- will crash with `SIGABRT` the
+moment it's called, since the daemon can't register an app that doesn't
+exist as far as it's concerned. `build.sh` copies in `Packaging/Info.plist`
+and ad-hoc codesigns the bundle so `Info.plist` is bound into the signature,
+which fixes this.
+
+</details>
 
 ## How it works
 
